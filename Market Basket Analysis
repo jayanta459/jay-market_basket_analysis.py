@@ -1,0 +1,89 @@
+"""
+Market Basket Analysis using Apriori Algorithm
+Author: Jayanta Sarkar
+Description:
+This script performs Market Basket Analysis on transactional data
+to find frequent itemsets and generate association rules.
+"""
+
+import pandas as pd
+from mlxtend.preprocessing import TransactionEncoder
+from mlxtend.frequent_patterns import apriori, association_rules
+
+
+# -------------------------------
+# Step 1: Load or create dataset
+# -------------------------------
+
+# Sample transaction data (each list = one customer basket)
+transactions = [
+    ['Milk', 'Bread', 'Butter'],
+    ['Beer', 'Bread'],
+    ['Milk', 'Bread', 'Butter', 'Eggs'],
+    ['Beer', 'Diapers'],
+    ['Milk', 'Diapers', 'Beer', 'Bread'],
+    ['Bread', 'Butter'],
+    ['Milk', 'Bread', 'Diapers', 'Beer'],
+    ['Milk', 'Bread', 'Butter']
+]
+
+print("Sample Transactions Loaded ✅")
+
+
+# ----------------------------------------
+# Step 2: Data preprocessing (One-Hot)
+# ----------------------------------------
+
+te = TransactionEncoder()
+te_array = te.fit(transactions).transform(transactions)
+
+df = pd.DataFrame(te_array, columns=te.columns_)
+
+print("\nOne-Hot Encoded Data:")
+print(df.head())
+
+
+# ----------------------------------------
+# Step 3: Apply Apriori Algorithm
+# ----------------------------------------
+
+frequent_itemsets = apriori(
+    df,
+    min_support=0.3,
+    use_colnames=True
+)
+
+frequent_itemsets['length'] = frequent_itemsets['itemsets'].apply(len)
+
+print("\nFrequent Itemsets:")
+print(frequent_itemsets)
+
+
+# ----------------------------------------
+# Step 4: Generate Association Rules
+# ----------------------------------------
+
+rules = association_rules(
+    frequent_itemsets,
+    metric="confidence",
+    min_threshold=0.6
+)
+
+rules = rules.sort_values(by='confidence', ascending=False)
+
+print("\nAssociation Rules:")
+print(rules[['antecedents', 'consequents', 'support', 'confidence', 'lift']])
+
+
+# ----------------------------------------
+# Step 5: Business Insight (Readable)
+# ----------------------------------------
+
+print("\nTop Business Insights:")
+for _, row in rules.iterrows():
+    print(
+        f"If a customer buys {set(row['antecedents'])}, "
+        f"they are likely to buy {set(row['consequents'])} "
+        f"(Confidence: {round(row['confidence'], 2)}, "
+        f"Lift: {round(row['lift'], 2)})"
+    )
